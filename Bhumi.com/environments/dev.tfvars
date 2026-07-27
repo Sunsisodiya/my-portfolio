@@ -56,7 +56,7 @@ virtual_machines = {
     name                   = "bhumi-dev-vm02"
     size                   = "Standard_D2s_v3"
     admin_username         = "adminuser"
-    admin_password         = "sunadmin@123"
+    admin_password         = "sunadmin@1234"
     public_ip_name         = "bhumi-dev-vm02-pip"
     network_interface_name = "bhumi-dev-vm02-nic"
 
