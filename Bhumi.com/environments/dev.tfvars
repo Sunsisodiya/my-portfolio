@@ -1,4 +1,4 @@
-location    = "East US 2"
+location    = "East US"
 environment = "dev"
 
 tags = {
@@ -20,7 +20,7 @@ network = {
 }
 
 storage = {
-  account_name   = "bhumidevsassss"
+  account_name   = "bhumidevsassssss"
   container_name = "vhds"
 }
 
@@ -40,7 +40,7 @@ virtual_machines = {
 
   vm01 = {
     name                   = "bhumi-dev-vm01"
-    size                   = "Standard_D2s_v3"
+    size                   = "Standard_D2als_v7"
     admin_username         = "adminuser"
     admin_password         = "sunadmin@123"
     public_ip_name         = "bhumi-dev-vm01-pip"
@@ -54,7 +54,7 @@ virtual_machines = {
 
   vm02 = {
     name                   = "bhumi-dev-vm02"
-    size                   = "Standard_D2s_v3"
+    size                   = "Standard_D2als_v7"
     admin_username         = "adminuser"
     admin_password         = "sunadmin@1234"
     public_ip_name         = "bhumi-dev-vm02-pip"
