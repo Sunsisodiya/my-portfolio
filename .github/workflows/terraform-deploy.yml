@@ -47,27 +47,41 @@ jobs:
       - name: Select Environment
         id: env
         run: |
+          echo "Branch: ${GITHUB_REF_NAME}"
           if [[ "${GITHUB_REF_NAME}" == "main" || "${GITHUB_REF_NAME}" == "master" ]]; then
-            echo "TFVARS=environments/prod.tfvars" >> $GITHUB_ENV
+            TFVARS=environments/prod.tfvars
           elif [[ "${GITHUB_REF_NAME}" == "qa" ]]; then
-            echo "TFVARS=environments/qa.tfvars" >> $GITHUB_ENV
+            TFVARS=environments/qa.tfvars
+          elif [[ "${GITHUB_REF_NAME}" == "dev" ]]; then
+            TFVARS=environments/dev.tfvars
           else
-            echo "TFVARS=environments/dev.tfvars" >> $GITHUB_ENV
+            echo "ERROR: unsupported branch ${GITHUB_REF_NAME}"
+            exit 1
           fi
+          echo "TFVARS=${TFVARS}" >> $GITHUB_ENV
+          echo "Selected tfvars: ${TFVARS}"
 
       - name: Verify Files
         run: |
           pwd
           ls -R
 
+      - name: Check tfvars file
+        run: |
+          echo "Checking tfvars file: ${TFVARS}"
+          if [[ ! -f "${TFVARS}" ]]; then
+            echo "ERROR: tfvars file not found: ${TFVARS}"
+            exit 1
+          fi
+
       - name: Terraform Init
-        run: terraform -chdir=Bhumi.com init -input=false
+        run: terraform init -input=false
 
       - name: Terraform Validate
-        run: terraform -chdir=Bhumi.com validate
+        run: terraform validate
 
       - name: Terraform Plan
-        run: terraform -chdir=Bhumi.com plan -input=false -var-file=environments/dev.tfvars -out=tfplan
+        run: terraform plan -input=false -var-file="${TFVARS}" -out=tfplan
 
       - name: Terraform Apply
-        run: terraform -chdir=Bhumi.com apply -input=false -auto-approve tfplan
+        run: terraform apply -input=false -auto-approve tfplan
