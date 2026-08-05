@@ -19,7 +19,10 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ github.ref_name == 'main' || github.ref_name == 'master' && 'prod' || github.ref_name == 'qa' && 'qa' || 'dev' }}
+
+    environment:
+      name: ${{ github.ref_name == 'main' || github.ref_name == 'master' && 'prod' || github.ref_name == 'qa' && 'qa' || 'dev' }}
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -29,7 +32,7 @@ jobs:
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
-      - name: Azure login
+      - name: Azure Login
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -40,26 +43,22 @@ jobs:
         id: tfvars
         shell: bash
         run: |
-          BRANCH="${GITHUB_REF_NAME}"
-          if [[ "$BRANCH" == "main" || "$BRANCH" == "master" ]]; then
-            echo "env_name=prod" >> "$GITHUB_OUTPUT"
-            echo "tfvars_file=environments/prod.tfvars" >> "$GITHUB_OUTPUT"
-          elif [[ "$BRANCH" == "qa" ]]; then
-            echo "env_name=qa" >> "$GITHUB_OUTPUT"
-            echo "tfvars_file=environments/qa.tfvars" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF_NAME}" == "main" || "${GITHUB_REF_NAME}" == "master" ]]; then
+            echo "tfvars_file=environments/prod.tfvars" >> $GITHUB_OUTPUT
+          elif [[ "${GITHUB_REF_NAME}" == "qa" ]]; then
+            echo "tfvars_file=environments/qa.tfvars" >> $GITHUB_OUTPUT
           else
-            echo "env_name=dev" >> "$GITHUB_OUTPUT"
-            echo "tfvars_file=environments/dev.tfvars" >> "$GITHUB_OUTPUT"
+            echo "tfvars_file=environments/dev.tfvars" >> $GITHUB_OUTPUT
           fi
 
-      - name: Terraform init
+      - name: Terraform Init
         run: terraform init -input=false
 
-      - name: Terraform validate
+      - name: Terraform Validate
         run: terraform validate
 
-      - name: Terraform plan
+      - name: Terraform Plan
         run: terraform plan -input=false -var-file=${{ steps.tfvars.outputs.tfvars_file }} -out=tfplan
 
-      - name: Terraform apply
+      - name: Terraform Apply
         run: terraform apply -auto-approve -input=false tfplan
