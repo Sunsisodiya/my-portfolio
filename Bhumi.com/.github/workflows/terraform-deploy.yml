@@ -14,17 +14,22 @@ permissions:
   contents: read
 
 env:
-  TF_VERSION: 1.8.5
+  TF_VERSION: "1.8.5"
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
     environment:
-      name: ${{ github.ref_name == 'main' || github.ref_name == 'master' && 'prod' || github.ref_name == 'qa' && 'qa' || 'dev' }}
+      name: ${{ github.ref_name == 'main' && 'prod' || github.ref_name == 'master' && 'prod' || github.ref_name == 'qa' && 'qa' || 'dev' }}
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: Bhumi.com
 
     steps:
-      - name: Checkout code
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Terraform
@@ -39,26 +44,33 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Select Terraform variables
-        id: tfvars
-        shell: bash
+      - name: Select Environment
+        id: env
         run: |
           if [[ "${GITHUB_REF_NAME}" == "main" || "${GITHUB_REF_NAME}" == "master" ]]; then
-            echo "tfvars_file=environments/prod.tfvars" >> $GITHUB_OUTPUT
+            echo "TFVARS=environments/prod.tfvars" >> $GITHUB_ENV
           elif [[ "${GITHUB_REF_NAME}" == "qa" ]]; then
-            echo "tfvars_file=environments/qa.tfvars" >> $GITHUB_OUTPUT
+            echo "TFVARS=environments/qa.tfvars" >> $GITHUB_ENV
           else
-            echo "tfvars_file=environments/dev.tfvars" >> $GITHUB_OUTPUT
+            echo "TFVARS=environments/dev.tfvars" >> $GITHUB_ENV
           fi
+
+      - name: Verify Files
+        run: |
+          pwd
+          ls -R
 
       - name: Terraform Init
         run: terraform init -input=false
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
 
       - name: Terraform Validate
         run: terraform validate
 
       - name: Terraform Plan
-        run: terraform plan -input=false -var-file=${{ steps.tfvars.outputs.tfvars_file }} -out=tfplan
+        run: terraform plan -input=false -var-file=$TFVARS -out=tfplan
 
       - name: Terraform Apply
-        run: terraform apply -auto-approve -input=false tfplan
+        run: terraform apply -input=false -auto-approve tfplan
